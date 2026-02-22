@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+:root {
+  color-scheme: dark;
+}
+
+/* Custom scrollbar for dark theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #30363d transparent;
+}
+*::-webkit-scrollbar        { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track  { background: transparent; }
+*::-webkit-scrollbar-thumb  { background: #30363d; border-radius: 3px; }
+*::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+/* React Flow overrides */
+.react-flow__background { background: #161b22; }
+.react-flow__attribution { display: none; }
+
+/* Monaco editor host — position:relative is required so Monaco's
+   absolutely-positioned internal divs are constrained to this box */
+.monaco-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

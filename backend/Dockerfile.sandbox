@@ -1,0 +1,28 @@
+# ── Sandbox container ──────────────────────────────────────────────────────
+# This image runs untrusted user code.  It intentionally has NO network
+# access at runtime (enforced by docker run --network=none).
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Data Science stack so users can import pandas / numpy
+RUN pip install --no-cache-dir \
+    fastapi==0.111.0 \
+    uvicorn[standard]==0.29.0 \
+    pandas==2.2.2 \
+    numpy==1.26.4 \
+    matplotlib==3.9.0
+
+COPY backend/core/serializer.py backend/core/serializer.py
+COPY backend/core/tracer.py     backend/core/tracer.py
+COPY backend/core/__init__.py   backend/core/__init__.py
+COPY backend/__init__.py        backend/__init__.py
+COPY backend/sandbox_runner.py  backend/sandbox_runner.py
+
+# Non-root user for extra isolation
+RUN useradd -m sandbox
+USER sandbox
+
+EXPOSE 8001
+CMD ["python", "-m", "uvicorn", "backend.sandbox_runner:app",
+     "--host", "0.0.0.0", "--port", "8001"]
