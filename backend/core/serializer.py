@@ -125,12 +125,13 @@ def serialize_frame(frame_locals: dict[str, Any]) -> dict[str, dict]:
     """
     Serialize an entire frame's local namespace.
 
-    Returns a mapping  variable_name -> serialized_node.
-    A single shared SerializationContext is used so that references between
-    variables in the same frame are correctly linked.
+    Each top-level variable gets its own fresh context so that aliases
+    (b = a) render as full nodes rather than ref stubs.  Circular
+    references *within* a single variable still resolve to ref nodes.
+    Reference edges between variables are built separately by
+    _build_ref_edges in the tracer.
     """
-    ctx = SerializationContext()
-    return {name: _dispatch(val, ctx, 0) for name, val in frame_locals.items()}
+    return {name: serialize(val) for name, val in frame_locals.items()}
 
 
 # ---------------------------------------------------------------------------

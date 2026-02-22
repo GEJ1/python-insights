@@ -20,6 +20,7 @@
 /* React Flow overrides */
 .react-flow__background { background: #161b22; }
 .react-flow__attribution { display: none; }
+.react-flow__minimap { background: #161b22 !important; border: 1px solid #30363d; border-radius: 6px; }
 
 /* Monaco editor host — position:relative is required so Monaco's
    absolutely-positioned internal divs are constrained to this box */

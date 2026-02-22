@@ -6,6 +6,8 @@ import {
   Background,
   Controls,
   MiniMap,
+  Handle,
+  Position,
   type Node,
   type Edge,
   useNodesState,
@@ -49,9 +51,11 @@ function VarNode({ data }: { data: { label: string; type: string; repr: string }
       style={{ background: bg, borderColor: border }}
       className="rounded-lg border-2 px-3 py-2 text-xs font-mono min-w-[80px] max-w-[160px]"
     >
+      <Handle type="target" position={Position.Left} style={{ background: border }} />
       <div className="text-gray-200 font-semibold truncate">{data.label}</div>
       <div style={{ color: border }} className="truncate text-[10px]">{data.type}</div>
       <div className="text-gray-400 truncate text-[10px] mt-0.5">{data.repr}</div>
+      <Handle type="source" position={Position.Right} style={{ background: border }} />
     </div>
   );
 }
@@ -141,13 +145,14 @@ export default function MemoryGraph({ step }: Props) {
       fitViewOptions={{ padding: 0.3 }}
       className="bg-surface-900"
       proOptions={{ hideAttribution: true }}
+      panActivationKeyCode={null}
     >
       <Background color="#21262d" gap={20} />
       <Controls className="[&>button]:bg-surface-700 [&>button]:border-surface-600 [&>button]:text-gray-300" />
       <MiniMap
         nodeColor={(n) => TYPE_BG[(n.data as { type: string }).type] ?? "#1f2937"}
-        maskColor="rgba(13,17,23,0.8)"
-        className="bg-surface-800 border border-surface-600 rounded"
+        maskColor="rgba(13,17,23,0.7)"
+        style={{ background: "#161b22", border: "1px solid #30363d", borderRadius: 6 }}
       />
     </ReactFlow>
   );

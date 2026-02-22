@@ -179,26 +179,67 @@ class _Tracer:
 
 def _build_ref_edges(locals_dict: dict[str, Any]) -> list[dict]:
     """
-    Find pairs of variable names that point to the same object.
-    Returns a list of {"from": name_a, "to": name_b, "object_id": hex_id}
-    for the frontend reference graph.
-    """
-    id_to_names: dict[int, list[str]] = {}
-    for name, val in locals_dict.items():
-        oid = id(val)
-        id_to_names.setdefault(oid, []).append(name)
+    Build reference graph edges:
 
-    edges = []
-    for oid, names in id_to_names.items():
+    1. Direct aliases  — two variables share the same id().
+    2. Containment     — a variable's direct elements include another
+                         variable's object (e.g. a.append(b)).
+    3. Self-loops      — a variable directly contains itself.
+
+    Returns a list of {"from": name, "to": name, "object_id": hex_id}.
+    Edges are deduplicated (undirected for pairs, identity for self-loops).
+    """
+    # top-level id → [var_name, ...]
+    top_ids: dict[int, list[str]] = {}
+    for name, val in locals_dict.items():
+        top_ids.setdefault(id(val), []).append(name)
+
+    edges: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add_edge(from_name: str, to_name: str, oid_hex: str) -> None:
+        # Use a canonical (sorted) key so A→B and B→A don't duplicate,
+        # but keep self-loops as their own key.
+        if from_name == to_name:
+            key: tuple[str, str] = (from_name, from_name)
+        else:
+            key = (min(from_name, to_name), max(from_name, to_name))
+        if key not in seen:
+            seen.add(key)
+            edges.append({"from": from_name, "to": to_name, "object_id": oid_hex})
+
+    # 1. Direct aliases
+    for oid, names in top_ids.items():
         if len(names) > 1:
-            hex_id = hex(oid)
             for i in range(len(names) - 1):
-                edges.append({
-                    "from": names[i],
-                    "to": names[i + 1],
-                    "object_id": hex_id,
-                })
+                add_edge(names[i], names[i + 1], hex(oid))
+
+    # 2. Containment: var A's direct children include var B's object
+    for from_name, val in locals_dict.items():
+        for child_id in _direct_child_ids(val):
+            if child_id in top_ids:
+                for to_name in top_ids[child_id]:
+                    add_edge(from_name, to_name, hex(child_id))
+
     return edges
+
+
+def _direct_child_ids(obj: Any) -> set[int]:
+    """Return id() of each direct child element of obj (depth = 1)."""
+    result: set[int] = set()
+    try:
+        if isinstance(obj, (list, tuple)):
+            for item in obj[:50]:
+                result.add(id(item))
+        elif isinstance(obj, dict):
+            for v in list(obj.values())[:50]:
+                result.add(id(v))
+        elif isinstance(obj, (set, frozenset)):
+            for item in list(obj)[:50]:
+                result.add(id(item))
+    except Exception:
+        pass
+    return result
 
 
 def _extract_lineno(exc: Exception) -> int | None:
